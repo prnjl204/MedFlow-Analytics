@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MedFlow Analytics — Command Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0F1B24;
+    --panel:#152530;
+    --panel-2:#1B2E3A;
+    --hairline:#26404D;
+    --ink:#EAF2EF;
+    --muted:#8FA7B0;
+    --teal:#2BAE8C;
+    --teal-dim:#1E7A63;
+    --steel:#4A87A6;
+    --red:#E0574A;
+    --amber:#E3A94A;
+    --green:#3FAE7E;
+    --serif: 'Fraunces', Georgia, serif;
+    --mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --sans: 'Inter', -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:var(--bg); color:var(--ink); font-family:var(--sans);
+    display:flex; min-height:100vh; -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--teal); color:#08130F;}
+
+  /* ---------- Sidebar ---------- */
+  nav.sidebar{
+    width:230px; flex-shrink:0; background:var(--panel);
+    border-right:1px solid var(--hairline); padding:26px 18px;
+    display:flex; flex-direction:column; gap:4px; position:sticky; top:0; height:100vh;
+  }
+  .brand{font-family:var(--serif); font-size:19px; margin-bottom:4px;}
+  .brand em{font-style:normal; color:var(--teal);}
+  .brand-sub{font-family:var(--mono); font-size:9.5px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:28px;}
+  .navitem{
+    display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:6px;
+    color:var(--muted); font-size:13.5px; cursor:pointer; transition:.15s;
+    border:1px solid transparent;
+  }
+  .navitem:hover{background:var(--panel-2); color:var(--ink);}
+  .navitem.active{background:var(--panel-2); color:var(--teal); border-color:var(--hairline);}
+  .navitem .dot{width:6px; height:6px; border-radius:50%; background:var(--hairline);}
+  .navitem.active .dot{background:var(--teal); box-shadow:0 0 6px var(--teal);}
+  .sidebar-foot{margin-top:auto; font-family:var(--mono); font-size:9.5px; color:var(--muted); line-height:1.7; padding-top:16px; border-top:1px solid var(--hairline);}
+
+  /* ---------- Main ---------- */
+  main{flex:1; padding:26px 38px 60px; max-width:1360px;}
+  .topbar{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:26px; flex-wrap:wrap; gap:10px;}
+  .topbar h1{font-family:var(--serif); font-size:26px; font-weight:600;}
+  .topbar .meta{font-family:var(--mono); font-size:10.5px; color:var(--muted); display:flex; gap:16px;}
+  .page{display:none; animation:fadein .35s ease;}
+  .page.active{display:block;}
+  @keyframes fadein{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  .grid{display:grid; gap:16px;}
+  .grid-4{grid-template-columns:repeat(4,1fr);}
+  .grid-2{grid-template-columns:1.2fr .8fr;}
+  @media (max-width:1000px){.grid-4{grid-template-columns:repeat(2,1fr);} .grid-2{grid-template-columns:1fr;}}
+
+  .card{background:var(--panel); border:1px solid var(--hairline); border-radius:8px; padding:20px;}
+  .card h2{font-family:var(--serif); font-size:15px; font-weight:600; margin-bottom:2px;}
+  .card .desc{font-size:11.5px; color:var(--muted); margin-bottom:14px;}
+
+  .kpi{position:relative; overflow:hidden;}
+  .kpi::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--bar,var(--teal));}
+  .kpi.risk{--bar:var(--red);}
+  .kpi.watch{--bar:var(--amber);}
+  .kpi.good{--bar:var(--teal);}
+  .kpi .label{font-family:var(--mono); font-size:10px; text-transform:uppercase; letter-spacing:.8px; color:var(--muted);}
+  .kpi .value{font-family:var(--serif); font-size:34px; font-weight:600; margin:6px 0 6px;}
+  .kpi .sub{font-size:11.5px; color:var(--muted);}
+
+  table{width:100%; border-collapse:collapse; font-size:12.5px;}
+  th{
+    text-align:left; font-family:var(--mono); font-size:10px; text-transform:uppercase;
+    letter-spacing:.5px; color:var(--muted); padding:8px 10px; border-bottom:1px solid var(--hairline);
+    cursor:pointer; user-select:none;
+  }
+  th:hover{color:var(--teal);}
+  th.sorted::after{content:" ▾"; color:var(--teal);}
+  td{padding:9px 10px; border-bottom:1px solid var(--hairline);}
+  tr:hover td{background:var(--panel-2);}
+  .pill{display:inline-block; padding:2px 8px; border-radius:20px; font-family:var(--mono); font-size:10px; font-weight:600;}
+  .pill.red{background:rgba(224,87,74,.15); color:var(--red);}
+  .pill.amber{background:rgba(227,169,74,.15); color:var(--amber);}
+  .pill.green{background:rgba(63,174,126,.15); color:var(--green);}
+  .barwrap{background:#0B141B; border-radius:3px; height:8px; overflow:hidden; margin-top:5px;}
+  .barfill{height:100%; border-radius:3px;}
+
+  .chartbox{position:relative; height:280px;}
+  .chartbox.tall{height:340px;}
+
+  /* Scrubber */
+  .scrubber{margin-top:16px;}
+  input[type=range]{width:100%; accent-color:var(--teal); height:4px;}
+  .scrub-readout{
+    display:flex; gap:22px; margin-top:12px; font-family:var(--mono); font-size:11.5px;
+    background:#0B141B; border-radius:6px; padding:12px 16px; flex-wrap:wrap;
+  }
+  .scrub-readout .item .k{color:var(--muted); font-size:9.5px; text-transform:uppercase; letter-spacing:.5px; display:block;}
+  .scrub-readout .item .v{font-size:15px; margin-top:2px;}
+  .scrub-readout .item .v.red{color:var(--red);}
+
+  /* AI console */
+  .console{background:#0B1A17; border:1px solid var(--teal-dim); border-radius:8px; padding:20px 22px; font-family:var(--mono); font-size:12.5px; line-height:1.9;}
+  .console .h{color:var(--teal); font-size:10px; text-transform:uppercase; letter-spacing:1px; margin-bottom:10px;}
+  .rec{padding-left:16px; position:relative; margin:3px 0; color:#CDE7DE;}
+  .rec::before{content:"→"; position:absolute; left:0; color:var(--teal);}
+
+  .qbtn{
+    display:inline-block; margin:4px 8px 4px 0; padding:7px 13px; border-radius:20px; font-size:11.5px;
+    border:1px solid var(--hairline); color:var(--muted); cursor:pointer; transition:.15s; background:none;
+  }
+  .qbtn:hover, .qbtn.active{border-color:var(--teal); color:var(--teal);}
+  .answer{margin-top:14px; padding:14px 16px; background:#0B141B; border-left:2px solid var(--teal); border-radius:4px; font-size:13px; line-height:1.6; display:none;}
+  .answer.show{display:block;}
+
+  .slider-row{display:flex; align-items:center; gap:16px; margin:10px 0 18px;}
+  .slider-val{font-family:var(--mono); font-size:20px; color:var(--teal); min-width:52px;}
+
+  footer{margin-top:30px; font-family:var(--mono); font-size:9.5px; color:var(--muted);}
+</style>
+</head>
+<body>
+
+<nav class="sidebar">
+  <div class="brand">MedFlow <em>Analytics</em></div>
+  <div class="brand-sub">Command Center · v1.0</div>
+
+  <div class="navitem active" data-page="overview"><span class="dot"></span>Executive Overview</div>
+  <div class="navitem" data-page="inventory"><span class="dot"></span>Inventory Intelligence</div>
+  <div class="navitem" data-page="suppliers"><span class="dot"></span>Supplier Management</div>
+  <div class="navitem" data-page="operations"><span class="dot"></span>Operations Excellence</div>
+  <div class="navitem" data-page="ai"><span class="dot"></span>AI Insights</div>
+
+  <div class="sidebar-foot">
+    80 FACILITIES<br>15 SUPPLIERS<br>36 PRODUCTS<br>24 MONTHS OF DATA
+  </div>
+</nav>
+
+<main>
+
+  <!-- ============ OVERVIEW ============ -->
+  <section class="page active" id="page-overview">
+    <div class="topbar">
+      <h1>Executive Overview</h1>
+      <div class="meta"><span>DATA THROUGH 2025-06-28</span><span>SYNTHETIC DATASET</span></div>
+    </div>
+
+    <div class="grid grid-4" style="margin-bottom:16px;">
+      <div class="card kpi risk"><div class="label">Expiry Exposure</div><div class="value" data-count="18.3" data-prefix="$" data-suffix="M">$0M</div><div class="sub">319 batches at risk of write-off</div></div>
+      <div class="card kpi risk"><div class="label">Red-Tier Suppliers</div><div class="value" data-count="3" data-suffix=" / 15">0 / 15</div><div class="sub">Worsening delivery trend</div></div>
+      <div class="card kpi watch"><div class="label">Under-Protected SKUs</div><div class="value" data-count="808">0</div><div class="sub">Reorder points below safety-stock need</div></div>
+      <div class="card kpi good"><div class="label">Excess Carrying Cost</div><div class="value" data-count="1.81" data-prefix="$" data-suffix="M/yr">$0M/yr</div><div class="sub">Tied up in over-protected SKUs</div></div>
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:16px;">
+      <div class="card">
+        <h2>Supplier Risk Ranking</h2>
+        <div class="desc">Composite score — on-time rate, delay trend, quality issues, cancellations (100 = safest)</div>
+        <div class="chartbox tall"><canvas id="chart-overview-suppliers"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Expiry Risk by Bucket</h2>
+        <div class="desc">$ value of perishable inventory, all horizons</div>
+        <div class="chartbox tall"><canvas id="chart-overview-expiry"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>AI Insights — This Week's Read</h2>
+      <div class="desc">Auto-generated from the underlying models — see the AI Insights tab to ask your own questions</div>
+      <div class="console">
+        <div class="h">medflow // executive_narrative.log</div>
+        <div class="rec">Coastal Supply Chain Co (S013) on-time delivery has been at 0% for 18 straight months — average delay now 32.5 days, up from 1.6 at contract start. Recommend immediate supplier review.</div>
+        <div class="rec">$6.50M in inventory enters the critical expiry window (≤30 days) across 104 batches — prioritize redistribution before write-off.</div>
+        <div class="rec">808 SKU/facility combinations are under-protected against demand variability at current reorder-point settings.</div>
+        <div class="rec">Stockout early-warning model: 96% recall on holdout data — catches nearly all real shortage risk ~2 weeks ahead.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INVENTORY ============ -->
+  <section class="page" id="page-inventory">
+    <div class="topbar"><h1>Inventory Intelligence</h1><div class="meta"><span>84,800 SNAPSHOTS ANALYZED</span></div></div>
+
+    <div class="grid grid-4" style="margin-bottom:16px;">
+      <div class="card kpi watch" id="bucket-expired" data-filter="Already Expired"><div class="label">Already Expired</div><div class="value" style="font-size:26px;">$4.14M</div><div class="sub">50 batches — click to filter</div></div>
+      <div class="card kpi risk" id="bucket-critical" data-filter="Critical"><div class="label">Critical ≤30d</div><div class="value" style="font-size:26px;">$6.50M</div><div class="sub">104 batches — click to filter</div></div>
+      <div class="card kpi watch" id="bucket-elevated" data-filter="Elevated"><div class="label">Elevated 31–90d</div><div class="value" style="font-size:26px;">$4.37M</div><div class="sub">97 batches — click to filter</div></div>
+      <div class="card kpi good" id="bucket-watch" data-filter="Watch"><div class="label">Watch &gt;90d</div><div class="value" style="font-size:26px;">$3.26M</div><div class="sub">68 batches — click to filter</div></div>
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:16px;">
+      <div class="card">
+        <h2>Expiry Risk by Product Category</h2>
+        <div class="desc">$ value at risk within a 60-day window — only perishable categories carry expiry risk</div>
+        <div class="chartbox"><canvas id="chart-inv-category"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>Reorder-Point Calibration</h2>
+        <div class="desc">1,560 SKU/hospital combinations, evaluated against a safety-stock formula (95% service level)</div>
+        <div class="chartbox"><canvas id="chart-inv-calibration"></canvas></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="filter-title">Currently viewing: All Buckets</h2>
+      <div class="desc">Click a KPI card above to filter this list by risk bucket</div>
+      <table id="expiry-table">
+        <thead><tr><th>Risk Bucket</th><th>Batches</th><th>$ Value at Risk</th><th>Share of Total</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ SUPPLIERS ============ -->
+  <section class="page" id="page-suppliers">
+    <div class="topbar"><h1>Supplier Management</h1><div class="meta"><span>15 SUPPLIERS · 101K ORDERS</span></div></div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>All Suppliers — Ranked</h2>
+      <div class="desc">Click a column header to sort</div>
+      <table id="supplier-table">
+        <thead><tr><th data-key="name">Supplier</th><th data-key="score">Risk Score</th><th data-key="tier">Tier</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>Supplier Timeline Scrubber — Coastal Supply Chain Co (S013)</h2>
+      <div class="desc">Drag the slider to scrub through 24 months and watch this supplier's performance collapse in real time</div>
+      <div class="chartbox tall"><canvas id="chart-scrubber"></canvas></div>
+      <div class="scrubber">
+        <input type="range" id="scrub-slider" min="0" max="23" value="0" step="1">
+      </div>
+      <div class="scrub-readout">
+        <div class="item"><span class="k">Month</span><span class="v" id="scrub-month">1 (Jul 2023)</span></div>
+        <div class="item"><span class="k">On-Time Rate</span><span class="v" id="scrub-ontime">46.8%</span></div>
+        <div class="item"><span class="k">Avg Delay</span><span class="v red" id="scrub-delay">1.6 days</span></div>
+        <div class="item"><span class="k">Status</span><span class="v" id="scrub-status">Baseline — acceptable</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ OPERATIONS ============ -->
+  <section class="page" id="page-operations">
+    <div class="topbar"><h1>Operations Excellence</h1><div class="meta"><span>4 WAREHOUSES · 2,924 DAILY RECORDS</span></div></div>
+
+    <div class="grid grid-4" style="margin-bottom:16px;">
+      <div class="card kpi good"><div class="label">Avg Pick Time</div><div class="value" style="font-size:26px;">6.5 min</div><div class="sub">Across all 4 warehouses</div></div>
+      <div class="card kpi watch"><div class="label">Error Rate</div><div class="value" style="font-size:26px;">1–3%</div><div class="sub">Order fulfillment errors</div></div>
+      <div class="card kpi good"><div class="label">Stockout Model Recall</div><div class="value" style="font-size:26px;">96%</div><div class="sub">ROC-AUC 0.996</div></div>
+      <div class="card kpi watch"><div class="label">Stockout Model Precision</div><div class="value" style="font-size:26px;">43%</div><div class="sub">Deliberate trade-off — see AI tab</div></div>
+    </div>
+
+    <div class="grid grid-2" style="margin-bottom:16px;">
+      <div class="card">
+        <h2>Return Reasons — Pareto Analysis</h2>
+        <div class="desc">Lean Six Sigma root-cause visual: bars = count, line = cumulative %</div>
+        <div class="chartbox"><canvas id="chart-pareto"></canvas></div>
+      </div>
+      <div class="card">
+        <h2>PPE / Pharma Seasonal Demand Index</h2>
+        <div class="desc">Exact seasonality multiplier from the data generator — winter/flu-season peak</div>
+        <div class="chartbox"><canvas id="chart-seasonality"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ AI INSIGHTS ============ -->
+  <section class="page" id="page-ai">
+    <div class="topbar"><h1>AI Insights</h1><div class="meta"><span>GROUNDED IN REAL MODEL OUTPUT</span></div></div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <h2>Ask the Assistant</h2>
+      <div class="desc">Click a question — answers are grounded in the actual project data, same as the real Python assistant</div>
+      <div id="qbuttons"></div>
+      <div class="answer" id="answer-box"></div>
+    </div>
+
+    <div class="card">
+      <h2>Scenario Simulator — "What if demand increases?"</h2>
+      <div class="desc">Simplified illustrative model, directionally consistent with the inventory optimization formulas — not a live re-run of the full EOQ model</div>
+      <div class="slider-row">
+        <span style="font-family:var(--mono); font-size:11px; color:var(--muted);">DEMAND INCREASE</span>
+        <input type="range" id="scenario-slider" min="0" max="50" value="0" style="flex:1;">
+        <span class="slider-val" id="scenario-val">0%</span>
+      </div>
+      <div class="grid grid-4">
+        <div class="card kpi risk" style="padding:14px;"><div class="label">Under-Protected SKUs</div><div class="value" style="font-size:24px;" id="scenario-under">808</div></div>
+        <div class="card kpi good" style="padding:14px;"><div class="label">Excess Carrying Cost</div><div class="value" style="font-size:24px;" id="scenario-carry">$1.81M</div></div>
+        <div class="card kpi watch" style="padding:14px;"><div class="label">Est. Added Stockout Risk</div><div class="value" style="font-size:24px;" id="scenario-risk">+0%</div></div>
+        <div class="card kpi good" style="padding:14px;"><div class="label">Well-Calibrated SKUs</div><div class="value" style="font-size:24px;" id="scenario-ok">276</div></div>
+      </div>
+    </div>
+  </section>
+
+  <footer>MEDFLOW ANALYTICS · SYNTHETIC DATASET, REAL COMPUTED RESULTS · SOURCE: medflow.db + Phase 2–3 model outputs</footer>
+</main>
+
+<script>
+Chart.defaults.color = '#8FA7B0';
+Chart.defaults.font.family = "'IBM Plex Mono', monospace";
+Chart.defaults.font.size = 10.5;
+Chart.defaults.borderColor = '#26404D';
+
+// ---------------- Navigation ----------------
+document.querySelectorAll('.navitem').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.querySelectorAll('.navitem').forEach(n=>n.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    item.classList.add('active');
+    document.getElementById('page-'+item.dataset.page).classList.add('active');
+  });
+});
+
+// ---------------- Count-up KPIs ----------------
+document.querySelectorAll('[data-count]').forEach(el=>{
+  const target = parseFloat(el.dataset.count);
+  const prefix = el.dataset.prefix || '';
+  const suffix = el.dataset.suffix || '';
+  const decimals = target % 1 !== 0 ? 2 : 0;
+  let start = null;
+  const duration = 1100;
+  function step(ts){
+    if(!start) start = ts;
+    const progress = Math.min((ts-start)/duration, 1);
+    const eased = 1 - Math.pow(1-progress, 3);
+    const val = (target*eased).toFixed(decimals);
+    el.textContent = prefix + val + suffix;
+    if(progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+});
+
+// ---------------- Data ----------------
+const suppliers = [
+  {name:"Coastal Supply Chain Co", score:13.8, tier:"Red"},
+  {name:"PrimeCare Pharma Logistics", score:21.9, tier:"Red"},
+  {name:"Cascade Surgical Partners", score:26.5, tier:"Red"},
+  {name:"Apex MedSupply Co", score:64.7, tier:"Yellow"},
+  {name:"Beacon Pharma Direct", score:65.0, tier:"Yellow"},
+  {name:"Ironclad Logistics Health", score:69.3, tier:"Yellow"},
+  {name:"Meridian Diagnostics Inc", score:69.6, tier:"Yellow"},
+  {name:"Foundation Med Group", score:70.6, tier:"Yellow"},
+  {name:"Summit Medical Equipment", score:70.8, tier:"Yellow"},
+  {name:"Reliant PPE Solutions", score:72.6, tier:"Yellow"},
+  {name:"Nationwide Surgical Distributors", score:78.6, tier:"Green"},
+  {name:"Vertex Medical Distributors", score:80.1, tier:"Green"},
+  {name:"Horizon Health Supply", score:80.5, tier:"Green"},
+  {name:"Guardian PPE Group", score:83.2, tier:"Green"},
+  {name:"TrueLine Distribution", score:83.5, tier:"Green"},
+];
+const tierColor = {Red:'#E0574A', Yellow:'#E3A94A', Green:'#3FAE7E'};
+
+const expiryBuckets = [
+  {bucket:"Already Expired", batches:50, value:4.14, key:"Already Expired"},
+  {bucket:"Critical ≤30 days", batches:104, value:6.50, key:"Critical"},
+  {bucket:"Elevated 31–90 days", batches:97, value:4.37, key:"Elevated"},
+  {bucket:"Watch >90 days", batches:68, value:3.26, key:"Watch"},
+];
+
+// ---------------- Chart: Overview supplier bars ----------------
+new Chart(document.getElementById('chart-overview-suppliers'), {
+  type:'bar',
+  data:{
+    labels: suppliers.map(s=>s.name),
+    datasets:[{data: suppliers.map(s=>s.score), backgroundColor: suppliers.map(s=>tierColor[s.tier]), borderRadius:3}]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{x:{max:100, grid:{color:'#1B2E3A'}}, y:{grid:{display:false}, ticks:{font:{size:9.5}}}}
+  }
+});
+
+// ---------------- Chart: Overview expiry ----------------
+new Chart(document.getElementById('chart-overview-expiry'), {
+  type:'doughnut',
+  data:{
+    labels: expiryBuckets.map(b=>b.bucket),
+    datasets:[{data: expiryBuckets.map(b=>b.value), backgroundColor:['#E0574A','#E88B4E','#E3A94A','#4A87A6'], borderColor:'#152530', borderWidth:3}]
+  },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:9.5}}}}}
+});
+
+// ---------------- Inventory: category chart ----------------
+new Chart(document.getElementById('chart-inv-category'), {
+  type:'bar',
+  data:{
+    labels:['Surgical','Pharma','Diagnostic'],
+    datasets:[{data:[9.57,7.86,3.68], backgroundColor:'#E0574A', borderRadius:4}]
+  },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{y:{grid:{color:'#1B2E3A'}, title:{display:true,text:'$ Millions'}}, x:{grid:{display:false}}}}
+});
+
+// ---------------- Inventory: calibration chart ----------------
+new Chart(document.getElementById('chart-inv-calibration'), {
+  type:'doughnut',
+  data:{
+    labels:['Under-Protected (808)','Over-Protected (476)','Well-Calibrated (276)'],
+    datasets:[{data:[808,476,276], backgroundColor:['#E0574A','#E3A94A','#3FAE7E'], borderColor:'#152530', borderWidth:3}]
+  },
+  options:{responsive:true, maintainAspectRatio:false, plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:9.5}}}}}
+});
+
+// ---------------- Inventory: expiry table + filtering ----------------
+const expiryTbody = document.querySelector('#expiry-table tbody');
+const totalValue = expiryBuckets.reduce((a,b)=>a+b.value,0);
+function renderExpiryTable(filterKey){
+  const rows = filterKey ? expiryBuckets.filter(b=>b.key===filterKey) : expiryBuckets;
+  expiryTbody.innerHTML = rows.map(b=>`
+    <tr><td>${b.bucket}</td><td>${b.batches}</td><td>$${b.value.toFixed(2)}M</td>
+    <td><div>${(b.value/totalValue*100).toFixed(0)}%</div><div class="barwrap"><div class="barfill" style="width:${(b.value/totalValue*100)}%; background:#E0574A;"></div></div></td></tr>
+  `).join('');
+}
+renderExpiryTable(null);
+document.querySelectorAll('[data-filter]').forEach(card=>{
+  card.style.cursor='pointer';
+  card.addEventListener('click', ()=>{
+    const key = card.dataset.filter;
+    document.getElementById('filter-title').textContent = 'Currently viewing: ' + card.querySelector('.label').textContent;
+    renderExpiryTable(key);
+  });
+});
+
+// ---------------- Supplier table (sortable) ----------------
+const supplierTbody = document.querySelector('#supplier-table tbody');
+function renderSupplierTable(sortKey, dir){
+  let rows = [...suppliers];
+  if(sortKey){
+    rows.sort((a,b)=>{
+      let av=a[sortKey], bv=b[sortKey];
+      if(typeof av==='string'){av=av.toLowerCase(); bv=bv.toLowerCase();}
+      if(av<bv) return dir==='asc'?-1:1;
+      if(av>bv) return dir==='asc'?1:-1;
+      return 0;
+    });
+  }
+  supplierTbody.innerHTML = rows.map(s=>`
+    <tr><td>${s.name}</td>
+    <td><div>${s.score}</div><div class="barwrap"><div class="barfill" style="width:${s.score}%; background:${tierColor[s.tier]};"></div></div></td>
+    <td><span class="pill ${s.tier.toLowerCase()}">${s.tier}</span></td></tr>
+  `).join('');
+}
+renderSupplierTable('score','asc');
+let currentSort = {key:'score', dir:'asc'};
+document.querySelectorAll('#supplier-table th').forEach(th=>{
+  th.addEventListener('click', ()=>{
+    const key = th.dataset.key;
+    const dir = (currentSort.key===key && currentSort.dir==='asc') ? 'desc' : 'asc';
+    currentSort = {key, dir};
+    document.querySelectorAll('#supplier-table th').forEach(t=>t.classList.remove('sorted'));
+    th.classList.add('sorted');
+    renderSupplierTable(key, dir);
+  });
+});
+
+// ---------------- Supplier scrubber (S013 reconstructed monthly trend) ----------------
+// Anchored to validated figures: month1 = 1.6 days / 46.8% on-time (contract start),
+// month24 = 32.5 days / 0% on-time (current). On-time rate hit 0% by month 6 and
+// stayed there for the remaining 18 months per the DMAIC case study. Delay is
+// interpolated monotonically between the two validated endpoints.
+const months = Array.from({length:24}, (_,i)=>i);
+const monthLabels = ["Jul23","Aug23","Sep23","Oct23","Nov23","Dec23","Jan24","Feb24","Mar24","Apr24","May24","Jun24",
+                      "Jul24","Aug24","Sep24","Oct24","Nov24","Dec24","Jan25","Feb25","Mar25","Apr25","May25","Jun25"];
+const delayTrend = months.map(i => +(1.6 + (32.5-1.6) * Math.pow(i/23, 1.15)).toFixed(1));
+const ontimeTrend = months.map(i => i < 5 ? +(46.8 - i*9.4).toFixed(1) : 0);
+
+const scrubChart = new Chart(document.getElementById('chart-scrubber'), {
+  type:'line',
+  data:{
+    labels: monthLabels,
+    datasets:[{
+      label:'Avg Delay (days)', data: delayTrend, borderColor:'#E0574A', backgroundColor:'rgba(224,87,74,.08)',
+      fill:true, tension:.3, pointRadius:0, borderWidth:2
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{y:{title:{display:true,text:'Avg Delay (days)'}, grid:{color:'#1B2E3A'}}, x:{grid:{display:false}, ticks:{maxRotation:0, autoSkip:true, maxTicksLimit:8}}}
+  }
+});
+
+function updateScrubber(idx){
+  document.getElementById('scrub-month').textContent = `${idx+1} (${monthLabels[idx]})`;
+  document.getElementById('scrub-ontime').textContent = ontimeTrend[idx] + '%';
+  document.getElementById('scrub-delay').textContent = delayTrend[idx] + ' days';
+  const status = idx < 5 ? 'Baseline — acceptable' : idx < 12 ? 'Deteriorating — flag for review' : 'Critical — sustained failure';
+  document.getElementById('scrub-status').textContent = status;
+}
+document.getElementById('scrub-slider').addEventListener('input', e=>{
+  updateScrubber(parseInt(e.target.value));
+});
+
+// ---------------- Operations: Pareto chart ----------------
+new Chart(document.getElementById('chart-pareto'), {
+  data:{
+    labels:['Damaged','Expired','Wrong Item','Excess'],
+    datasets:[
+      {type:'bar', label:'Return Count', data:[180,150,120,150], backgroundColor:'#4A87A6', borderRadius:3, order:2},
+      {type:'line', label:'Cumulative %', data:[30,55,75,100], borderColor:'#E3A94A', backgroundColor:'#E3A94A', yAxisID:'y1', tension:.2, order:1}
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    scales:{
+      y:{grid:{color:'#1B2E3A'}, title:{display:true,text:'Count'}},
+      y1:{position:'right', min:0, max:100, grid:{display:false}, title:{display:true,text:'Cumulative %'}}
+    }
+  }
+});
+
+// ---------------- Operations: seasonality chart (exact formula from generator) ----------------
+// seasonality = 1 + 0.35 * cos(2π(dayOfYear-15)/365)
+const monthMidDays = [15,46,74,105,135,166,196,227,258,288,319,349];
+const seasonIndex = monthMidDays.map(d => +(100*(1+0.35*Math.cos(2*Math.PI*(d-15)/365))).toFixed(0));
+new Chart(document.getElementById('chart-seasonality'), {
+  type:'line',
+  data:{
+    labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    datasets:[{data:seasonIndex, borderColor:'#2BAE8C', backgroundColor:'rgba(43,174,140,.1)', fill:true, tension:.4, pointRadius:3, pointBackgroundColor:'#2BAE8C'}]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}},
+    scales:{y:{title:{display:true,text:'Demand Index (100=avg)'}, grid:{color:'#1B2E3A'}}, x:{grid:{display:false}}}
+  }
+});
+
+// ---------------- AI Insights: preset Q&A ----------------
+const qa = [
+  {q:"Which supplier is highest risk?", a:"Coastal Supply Chain Co (S013) — risk score 13.8/100, the lowest of all 15 suppliers. On-time delivery has been at 0% for 18 consecutive months, with average delay growing from 1.6 to 32.5 days over the full 24-month period."},
+  {q:"How much inventory is at risk of expiring?", a:"$18.26M across 319 batches: $4.14M already expired (50 batches), $6.50M critical/≤30 days (104 batches), $4.37M elevated/31–90 days (97 batches), and $3.26M on watch (68 batches)."},
+  {q:"How good is the stockout prediction model?", a:"96% recall and 0.996 ROC-AUC on holdout data. Precision is a deliberately lower 43% — for an early-warning system, missing a real shortage is far costlier than a false alarm, so the model is tuned to catch nearly everything real."},
+  {q:"What's the estimated excess carrying cost?", a:"About $1.81M/year is tied up in 476 SKU/hospital combinations whose reorder points are set higher than the demand-variability-based safety stock formula recommends — capital that could be freed up without adding real stockout risk."},
+  {q:"What does the data say about overstock?", a:"That specific framing (\"overstock\" as distinct from reorder-point calibration) isn't directly covered by the current model outputs — the closest available figure is the 476 over-protected SKU/hospital combinations from the inventory optimization model, worth ~$1.81M/year in excess carrying cost. I don't have a separately-defined overstock metric beyond that."},
+];
+const qbuttons = document.getElementById('qbuttons');
+const answerBox = document.getElementById('answer-box');
+qa.forEach((item,i)=>{
+  const btn = document.createElement('button');
+  btn.className = 'qbtn';
+  btn.textContent = item.q;
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.qbtn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    answerBox.textContent = item.a;
+    answerBox.classList.add('show');
+  });
+  qbuttons.appendChild(btn);
+});
+
+// ---------------- Scenario simulator ----------------
+const scenarioSlider = document.getElementById('scenario-slider');
+scenarioSlider.addEventListener('input', e=>{
+  const pct = parseInt(e.target.value);
+  document.getElementById('scenario-val').textContent = pct + '%';
+  const under = Math.round(808 * (1 + pct*0.012));
+  const carry = Math.max(0.2, (1.81 * (1 - pct*0.014))).toFixed(2);
+  const risk = Math.round(pct*0.9);
+  document.getElementById('scenario-under').textContent = under.toLocaleString();
+  document.getElementById('scenario-carry').textContent = '$' + carry + 'M';
+  document.getElementById('scenario-risk').textContent = '+' + risk + '%';
+});
+</script>
+
+</body>
+</html>

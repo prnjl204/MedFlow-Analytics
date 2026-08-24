@@ -1,0 +1,37 @@
+product_id,product_name,category,unit_cost,shelf_life_days,is_perishable,criticality_tier
+P0001,Nitrile Gloves (Box),PPE,2.73,,0,Critical
+P0002,Surgical Masks (Box),PPE,3.02,,0,Critical
+P0003,N95 Respirators (Box),PPE,0.42,,0,Critical
+P0004,Isolation Gowns,PPE,2.69,,0,Critical
+P0005,Face Shields,PPE,0.54,,0,Critical
+P0006,Shoe Covers,PPE,1.36,,0,Critical
+P0007,Bouffant Caps,PPE,2.29,,0,Critical
+P0008,Hand Sanitizer 1L,PPE,1.61,,0,Critical
+P0009,Saline IV Solution 1L,Pharma,84.08,486.0,1,Critical
+P0010,Insulin Vials,Pharma,95.49,90.0,1,Critical
+P0011,Epinephrine Auto-Injectors,Pharma,54.47,92.0,1,Critical
+P0012,Lidocaine 2%,Pharma,117.2,525.0,1,Critical
+P0013,Amoxicillin 500mg,Pharma,71.07,298.0,1,Critical
+P0014,Morphine Sulfate Vials,Pharma,103.09,81.0,1,Critical
+P0015,Heparin Vials,Pharma,145.19,257.0,1,Critical
+P0016,Albuterol Inhalers,Pharma,71.49,216.0,1,Critical
+P0017,Suture Kit - Absorbable,Surgical,56.32,389.0,1,Critical
+P0018,Scalpel Blades #10,Surgical,269.58,288.0,1,Critical
+P0019,Surgical Staplers,Surgical,333.91,362.0,1,Critical
+P0020,Wound Dressing Kit,Surgical,333.74,396.0,1,Critical
+P0021,Sterile Gauze Pads,Surgical,158.05,491.0,1,Critical
+P0022,Surgical Drapes,Surgical,60.2,198.0,1,Critical
+P0023,Trocar Sets,Surgical,7.91,442.0,1,Critical
+P0024,Electrocautery Pencils,Surgical,283.54,437.0,1,Critical
+P0025,Rapid Flu Test Kits,Diagnostic,120.14,302.0,1,Standard
+P0026,COVID Antigen Test Kits,Diagnostic,37.49,271.0,1,Standard
+P0027,Blood Glucose Test Strips,Diagnostic,145.66,380.0,1,Standard
+P0028,Urinalysis Test Strips,Diagnostic,162.33,331.0,1,Standard
+P0029,Pregnancy Test Kits,Diagnostic,82.95,325.0,1,Standard
+P0030,Rapid Strep Test Kits,Diagnostic,61.5,269.0,1,Standard
+P0031,Infusion Pump,Durable_Medical_Equipment,1714.14,,0,Standard
+P0032,Patient Monitor,Durable_Medical_Equipment,163.69,,0,Standard
+P0033,Wheelchair - Standard,Durable_Medical_Equipment,622.51,,0,Standard
+P0034,Hospital Bed Frame,Durable_Medical_Equipment,1136.21,,0,Standard
+P0035,Portable Ventilator,Durable_Medical_Equipment,1345.41,,0,Standard
+P0036,Defibrillator (AED),Durable_Medical_Equipment,1637.34,,0,Standard

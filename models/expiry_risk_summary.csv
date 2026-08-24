@@ -1,0 +1,6 @@
+risk_bucket,batches,total_value_at_risk
+Critical (<=30 days),104,6495066.3965
+Elevated (31-90 days),97,4369669.122833333
+Already Expired,50,4136619.42
+"Watch (>90 days, pace insufficient)",68,3260706.725
+On Track,688,0.0

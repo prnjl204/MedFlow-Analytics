@@ -1,0 +1,16 @@
+supplier_id,supplier_name,category,contract_start_date,avg_lead_time_days,region
+S001,Apex MedSupply Co,Surgical,2021-03-20,9.4,Region_North
+S002,Nationwide Surgical Distributors,Surgical,2023-01-08,4.3,Region_East
+S003,PrimeCare Pharma Logistics,PPE,2022-05-01,6.4,Region_North
+S004,Guardian PPE Group,PPE,2023-01-01,2.4,Region_South
+S005,Meridian Diagnostics Inc,Surgical,2022-03-10,5.1,Region_East
+S006,Summit Medical Equipment,Durable_Medical_Equipment,2022-08-29,6.0,Region_East
+S007,TrueLine Distribution,Durable_Medical_Equipment,2021-07-12,2.3,Region_West
+S008,Horizon Health Supply,Surgical,2022-12-26,3.9,Region_North
+S009,Cascade Surgical Partners,Pharma,2021-11-19,9.5,Region_East
+S010,Beacon Pharma Direct,PPE,2022-07-11,6.2,Region_West
+S011,Ironclad Logistics Health,PPE,2023-03-12,2.4,Region_West
+S012,Vertex Medical Distributors,Surgical,2021-03-19,2.8,Region_West
+S013,Coastal Supply Chain Co,Durable_Medical_Equipment,2021-07-05,17.0,Region_West
+S014,Reliant PPE Solutions,Surgical,2021-07-23,7.1,Region_East
+S015,Foundation Med Group,Diagnostic,2021-08-28,6.3,Region_North

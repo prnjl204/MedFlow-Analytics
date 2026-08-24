@@ -1,0 +1,20 @@
+# Generated data (regenerate via scripts/generate_data.py)
+data/*.csv
+data/*.db
+!data/samples/*.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# OS
+.DS_Store
+
+# Power BI (add your .pbix once built locally — keep it out of git if it
+# contains the full dataset; Git LFS if you want to version it)
+*.pbix
+
+# Environment variables (never commit API keys)
+.env

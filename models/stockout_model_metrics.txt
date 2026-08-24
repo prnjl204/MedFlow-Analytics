@@ -1,0 +1,18 @@
+Dataset size: 83,200 rows | Positive rate: 1.20%
+ROC-AUC: 0.996
+Precision: 0.430
+Recall: 0.960
+F1: 0.594
+
+Top features:
+                           feature    importance
+            stock_to_reorder_ratio  3.529547e-01
+                  quantity_on_hand  8.652297e-02
+                     reorder_point  3.340405e-04
+                       damage_rate  6.696704e-05
+                         avg_delay  3.499647e-05
+                      category_PPE  2.873072e-06
+         criticality_tier_Standard  2.078393e-06
+                     is_perishable  1.069761e-06
+                   category_Pharma  0.000000e+00
+category_Durable_Medical_Equipment -1.222584e-07

@@ -1,0 +1,15 @@
+feature,importance
+stock_to_reorder_ratio,0.3529546950126827
+quantity_on_hand,0.08652296822596037
+reorder_point,0.00033404049625900266
+damage_rate,6.696703516366753e-05
+avg_delay,3.4996465204129025e-05
+category_PPE,2.8730722525738273e-06
+criticality_tier_Standard,2.078392693394271e-06
+is_perishable,1.0697609450938117e-06
+category_Pharma,0.0
+category_Durable_Medical_Equipment,-1.222583937421362e-07
+roll14,-1.5343428412672998e-05
+unit_cost,-3.952002577203295e-05
+category_Surgical,-4.957577865611906e-05
+days_of_supply,-6.351323554087962e-05
