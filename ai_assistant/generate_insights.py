@@ -45,7 +45,7 @@ DB_PATH = os.path.join(BASE, "..", "data", "medflow.db")
 MODEL_DIR = os.path.join(BASE, "..", "models")
 
 OLLAMA_URL = "http://localhost:11434/api/chat"
-OLLAMA_MODEL="llama3.2:3b"
+OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.1")  # override: set OLLAMA_MODEL=llama3.2:3b for a much faster, smaller model on slower/CPU-only machines
 
 ANTHROPIC_API_URL = "https://api.anthropic.com/v1/messages"
 ANTHROPIC_MODEL = "claude-sonnet-4-6"
@@ -79,7 +79,16 @@ def build_context() -> str:
             ["supplier_name", "risk_score", "on_time_rate_recent", "avg_delay_recent", "delay_trend"]
         ].round(2).to_dict(orient="records"),
         "supplier_risk_all_tiers_summary": supplier_risk.groupby("risk_tier").size().to_dict(),
-        "expiry_risk_by_bucket": expiry_summary.to_dict(orient="records"),
+        "expiry_risk_by_bucket": (
+            # exclude "On Track" -- it's the not-at-risk bucket (correctly $0),
+            # but a small local model can misread that row and wrongly
+            # generalize "one bucket is $0" into "the total is $0"
+            expiry_summary[expiry_summary["risk_bucket"] != "On Track"]
+            .to_dict(orient="records")
+        ),
+        "expiry_risk_total_value_at_risk_all_buckets_combined": round(
+            expiry_summary.loc[expiry_summary["risk_bucket"] != "On Track", "total_value_at_risk"].sum(), 2
+        ),
         "top_10_expiry_at_risk_batches": top_expiry[
             ["product_name", "category", "hospital_id", "days_to_expiry", "value_at_risk"]
         ].round(0).to_dict(orient="records"),
@@ -115,7 +124,13 @@ def call_ollama(system_prompt: str, user_prompt: str, show_progress: bool = True
                 ],
                 "stream": True,
             },
-            timeout=(10, 60),  # (connect timeout, read timeout PER CHUNK -- not total)
+            timeout=(10, 240),  # (connect timeout, read timeout PER CHUNK -- not total).
+                                 # 240s per chunk because the FIRST call after `ollama pull`
+                                 # or after Ollama has been idle includes loading the model
+                                 # into memory from disk, which can itself take a minute or
+                                 # more on a modest CPU -- that's on top of normal generation
+                                 # time. Subsequent calls within a few minutes reuse the
+                                 # already-loaded model and are much faster.
             stream=True,
         )
         resp.raise_for_status()
@@ -123,18 +138,22 @@ def call_ollama(system_prompt: str, user_prompt: str, show_progress: bool = True
         raise RuntimeError(
             "Couldn't reach Ollama at http://localhost:11434 — is it running?\n"
             "  1. Install: https://ollama.com\n"
-            "  2. Pull the model: ollama pull llama3.1\n"
+            f"  2. Pull the model: ollama pull {OLLAMA_MODEL}\n"
             "  3. Ollama runs as a background service automatically after install;\n"
             "     if not, start it with: ollama serve"
         )
     except requests.exceptions.ReadTimeout:
         raise RuntimeError(
-            "Ollama stopped responding for 60+ seconds mid-generation (not just slow --\n"
-            "actually stalled). Things to check:\n"
-            "  1. Is another heavy process competing for CPU/RAM right now?\n"
-            "  2. Try a smaller/faster model: ollama pull llama3.2:3b\n"
-            "     then set OLLAMA_MODEL = 'llama3.2:3b' near the top of this script\n"
-            "  3. Confirm Ollama itself is still alive: ollama run llama3.1 \"hi\""
+            f"Ollama (model: {OLLAMA_MODEL}) stopped responding for 240+ seconds with no\n"
+            "output at all -- genuinely stalled, not just slow. Things to check:\n"
+            f"  1. Warm the model up first in a separate terminal: ollama run {OLLAMA_MODEL} \"hi\"\n"
+            "     (the first load after a pull or idle period is the slowest part --\n"
+            "      once it responds there, this script's calls will be much faster)\n"
+            "  2. Is another heavy process competing for CPU/RAM right now?\n"
+            "  3. Try an even smaller model: ollama pull llama3.2:1b\n"
+            "     then: setx OLLAMA_MODEL llama3.2:1b   (Windows, new terminal needed after)\n"
+            "     or:   export OLLAMA_MODEL=llama3.2:1b (macOS/Linux, same terminal)\n"
+            "  4. Confirm Ollama itself is alive: ollama list"
         )
 
     full_content = ""
@@ -231,10 +250,17 @@ def generate_narrative(provider: str = None) -> str:
 # 4. Natural-language Q&A
 # ------------------------------------------------------------------
 QA_SYSTEM_PROMPT = """You are a supply chain analytics assistant for MedFlow \
-Distribution. Answer questions using ONLY the JSON data context provided -- if the \
-data doesn't contain the answer, say so explicitly rather than guessing. Be direct, \
-specific, and cite actual numbers/names from the context. Keep answers under 120 words \
-unless the question needs a list."""
+Distribution. Answer questions using ONLY the JSON data context provided. If the \
+question asks about something with no reasonable proxy in the data (e.g. a metric \
+that isn't tracked at all), say so explicitly rather than guessing. But if a close, \
+reasonable proxy DOES exist in the context -- for example, "which supplier is most \
+likely to cause a stockout" can reasonably be answered using supplier_risk_red_tier \
+(worst on-time rate + worsening delay trend), even though there's no literal \
+stockout-probability field -- answer using that proxy, and briefly note that it's a \
+proxy rather than a direct measurement. Don't refuse a question just because no field \
+matches its exact wording; reason one step from the data you do have, the way a \
+careful analyst would. Be direct, specific, and cite actual numbers/names from the \
+context. Keep answers under 120 words unless the question needs a list."""
 
 
 def answer_question(question: str, provider: str = None) -> str:
