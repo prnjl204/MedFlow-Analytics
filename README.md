@@ -147,15 +147,5 @@ python notebooks/04_supplier_risk_model.py
 python notebooks/05_expiry_risk_model.py
 python notebooks/06_inventory_optimization.py
 
-# 3. AI Insights Assistant — free by default via Ollama (local LLM, no API key)
-#    Install Ollama (https://ollama.com), then: ollama pull llama3.1
-python ai_assistant/generate_insights.py --narrative
-python ai_assistant/generate_insights.py --ask "which suppliers are most likely to cause a stockout next month?"
-#    Optional paid/cloud alternatives:
-#    python ai_assistant/generate_insights.py --provider anthropic --narrative   # needs ANTHROPIC_API_KEY + billing
-#    python ai_assistant/generate_insights.py --provider gemini --narrative      # needs free GEMINI_API_KEY
-
-# 4. Dashboard
-# Link  - 
 ```
 
